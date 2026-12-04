@@ -378,23 +378,13 @@ export default function GlobalSettings({ config, onChange }: Props) {
               />
             </div>
             <div className="form-group">
-              <PropLabel label="Inbox Recovery Interval (ms)" prop="scalar-re.recovery.inbox-recovery-interval-ms" />
+              <PropLabel label="Namespace Health Probe Interval (ms)" prop="scalar-re.recovery.inbox-recovery-interval-ms" />
               <input
                 type="number"
                 className="form-input"
                 min={1000}
                 value={g.recovery?.['inbox-recovery-interval-ms'] ?? 15000}
                 onChange={(e) => updateNested('recovery', { 'inbox-recovery-interval-ms': Number(e.target.value) })}
-              />
-            </div>
-            <div className="form-group">
-              <PropLabel label="Inbox Recovery Batch Size" prop="scalar-re.recovery.inbox-recovery-batch-size" />
-              <input
-                type="number"
-                className="form-input"
-                min={1}
-                value={g.recovery?.['inbox-recovery-batch-size'] ?? 100}
-                onChange={(e) => updateNested('recovery', { 'inbox-recovery-batch-size': Number(e.target.value) })}
               />
             </div>
             <div className="form-group">
@@ -425,7 +415,7 @@ export default function GlobalSettings({ config, onChange }: Props) {
                 checked={g.recovery?.['inbox-recovery-enabled'] !== false}
                 onChange={(e) => updateNested('recovery', { 'inbox-recovery-enabled': e.target.checked })}
               />
-              <label>Inbox Recovery Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.inbox-recovery-enabled</code></label>
+              <label>Namespace Health Probe Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.inbox-recovery-enabled</code></label>
             </div>
             <div className="form-checkbox">
               <input

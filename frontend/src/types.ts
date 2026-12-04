@@ -137,6 +137,7 @@ export interface GlobalConfig {
     'prepared-age-threshold-ms'?: number;
     'inbox-recovery-enabled'?: boolean;
     'inbox-recovery-interval-ms'?: number;
+    /** Retired in scalar-re 0.9.7 (ignored with a warning); kept so old configs still load */
     'inbox-recovery-batch-size'?: number;
     'relay-ack-timeout-enabled'?: boolean;
     'relay-ack-timeout-interval-ms'?: number;

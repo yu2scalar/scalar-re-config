@@ -97,7 +97,6 @@ export const defaultConfig: UnifiedConfig = {
       'prepared-age-threshold-ms': 15000,
       'inbox-recovery-enabled': true,
       'inbox-recovery-interval-ms': 15000,
-      'inbox-recovery-batch-size': 100,
       'relay-ack-timeout-enabled': true,
       'relay-ack-timeout-interval-ms': 60000,
       'relay-ack-timeout-batch-size': 100,
