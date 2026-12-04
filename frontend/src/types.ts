@@ -141,6 +141,12 @@ export interface GlobalConfig {
     'relay-ack-timeout-enabled'?: boolean;
     'relay-ack-timeout-interval-ms'?: number;
     'relay-ack-timeout-batch-size'?: number;
+    /** Coordinator maintenance (modified ScalarDB 3.20.2-re.x), owner only */
+    'coordinator-finish-enabled'?: boolean;
+    'coordinator-finish-interval-ms'?: number;
+    'coordinator-finish-batch-size'?: number;
+    'coordinator-truncate-enabled'?: boolean;
+    'coordinator-truncate-interval-ms'?: number;
   };
 }
 

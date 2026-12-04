@@ -66,11 +66,52 @@ public class ValidatorService {
         // Level 2: Consistency validation
         errors.addAll(validateConsistency(storages, namespaces, global));
         errors.addAll(validateApiKey(global));
+        errors.addAll(validateCoordinatorMaintenance(global));
 
         // Level 3: Deprecation warnings
         List<ValidationError> warnings = new ArrayList<>(validateDeprecations(global));
 
         return new Result(errors, warnings);
+    }
+
+    /**
+     * {@code global.recovery.coordinator-*}: the bounds scalar-re checks at boot (RE-CORE-1001).
+     * Placeholders ({@code ${...}}) are resolved at RE startup, so they are not judged here.
+     */
+    private List<ValidationError> validateCoordinatorMaintenance(Map<String, Object> global) {
+        List<ValidationError> errors = new ArrayList<>();
+        Map<String, Object> recovery = global == null ? null : getMap(global, "recovery");
+        if (recovery == null) {
+            return errors;
+        }
+        checkLongBound(errors, recovery, "coordinator-finish-interval-ms", 100, Long.MAX_VALUE);
+        checkLongBound(errors, recovery, "coordinator-finish-batch-size", 1, 10_000);
+        checkLongBound(errors, recovery, "coordinator-truncate-interval-ms", 60_000, Long.MAX_VALUE);
+        return errors;
+    }
+
+    private static void checkLongBound(List<ValidationError> errors, Map<String, Object> recovery,
+                                       String key, long min, long max) {
+        if (!recovery.containsKey(key)) {
+            return;
+        }
+        String raw = getString(recovery, key).trim();
+        if (raw.isEmpty() || raw.startsWith("${")) {
+            return;
+        }
+        String path = "global.recovery." + key;
+        long value;
+        try {
+            value = Long.parseLong(raw);
+        } catch (NumberFormatException e) {
+            errors.add(new ValidationError("error", path, "Must be an integer, but was '" + raw + "'"));
+            return;
+        }
+        if (value < min || value > max) {
+            errors.add(new ValidationError("error", path, max == Long.MAX_VALUE
+                    ? "Must be at least " + min + ", but was " + value
+                    : "Must be between " + min + " and " + max + ", but was " + value));
+        }
     }
 
     private List<ValidationError> validateStorageSyntax(Map<String, Object> storages) {

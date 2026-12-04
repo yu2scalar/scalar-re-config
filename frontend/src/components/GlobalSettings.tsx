@@ -436,6 +436,57 @@ export default function GlobalSettings({ config, onChange }: Props) {
               <label>Relay Ack Timeout Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.relay-ack-timeout-enabled</code></label>
             </div>
           </div>
+          <div className="form-grid" style={{ marginTop: 8 }}>
+            <div className="form-group">
+              <PropLabel label="Coordinator Finish Interval (ms)" prop="scalar-re.recovery.coordinator-finish-interval-ms" />
+              <input
+                type="number"
+                className="form-input"
+                min={100}
+                value={g.recovery?.['coordinator-finish-interval-ms'] ?? 1000}
+                onChange={(e) => updateNested('recovery', { 'coordinator-finish-interval-ms': Number(e.target.value) })}
+              />
+            </div>
+            <div className="form-group">
+              <PropLabel label="Coordinator Finish Batch Size" prop="scalar-re.recovery.coordinator-finish-batch-size" />
+              <input
+                type="number"
+                className="form-input"
+                min={1}
+                max={10000}
+                value={g.recovery?.['coordinator-finish-batch-size'] ?? 1000}
+                onChange={(e) => updateNested('recovery', { 'coordinator-finish-batch-size': Number(e.target.value) })}
+              />
+            </div>
+            <div className="form-group">
+              <PropLabel label="Coordinator Truncate Interval (ms)" prop="scalar-re.recovery.coordinator-truncate-interval-ms" />
+              <input
+                type="number"
+                className="form-input"
+                min={60000}
+                value={g.recovery?.['coordinator-truncate-interval-ms'] ?? 3600000}
+                onChange={(e) => updateNested('recovery', { 'coordinator-truncate-interval-ms': Number(e.target.value) })}
+              />
+            </div>
+          </div>
+          <div className="form-grid" style={{ marginTop: 8 }}>
+            <div className="form-checkbox">
+              <input
+                type="checkbox"
+                checked={g.recovery?.['coordinator-finish-enabled'] !== false}
+                onChange={(e) => updateNested('recovery', { 'coordinator-finish-enabled': e.target.checked })}
+              />
+              <label>Coordinator Finish Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.coordinator-finish-enabled</code></label>
+            </div>
+            <div className="form-checkbox">
+              <input
+                type="checkbox"
+                checked={g.recovery?.['coordinator-truncate-enabled'] !== false}
+                onChange={(e) => updateNested('recovery', { 'coordinator-truncate-enabled': e.target.checked })}
+              />
+              <label>Coordinator Truncate Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.coordinator-truncate-enabled</code></label>
+            </div>
+          </div>
         </div>
       </div>
 
