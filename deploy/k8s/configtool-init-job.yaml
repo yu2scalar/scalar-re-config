@@ -58,7 +58,7 @@ data:
         subscription:
             cache-refresh-interval-ms: 60000
     scalardb:
-        default-storage: mysql
+        default-storage: postgres
         isolation-level: READ_COMMITTED
         transaction-manager: consensus-commit
     storages:

@@ -208,6 +208,11 @@ public class ValidatorService {
         return errors;
     }
 
+    /** Config key (under {@code scalardb:}) for the Coordinator retention, in 1-hour slots */
+    static final String COORDINATOR_RETENTION_KEY = "coordinator-retention-slots";
+    static final int MIN_COORDINATOR_RETENTION_SLOTS = 1;
+    static final int MAX_COORDINATOR_RETENTION_SLOTS = 168;
+
     private List<ValidationError> validateScalarDbSyntax(
             Map<String, Object> scalardb, Map<String, Object> storages) {
         List<ValidationError> errors = new ArrayList<>();
@@ -223,6 +228,37 @@ public class ValidatorService {
             if (!storages.containsKey(defaultStorage)) {
                 errors.add(new ValidationError("error", "scalardb.default-storage",
                         "Default storage '" + defaultStorage + "' is not defined in storages section"));
+            } else {
+                // The modified ScalarDB (3.20.2-re.x) keeps the Coordinator table, which RE places on
+                // the default storage, only on PostgreSQL through JDBC.
+                Map<String, Object> st = getMap(storages, defaultStorage);
+                String type = getString(st, "type").trim();
+                String driver = getString(st, "driver").trim();
+                if (!"jdbc".equalsIgnoreCase(type) || !"postgresql".equalsIgnoreCase(driver)) {
+                    errors.add(new ValidationError("error", "scalardb.default-storage",
+                            "Default storage '" + defaultStorage + "' holds the Coordinator table and must be "
+                                    + "PostgreSQL (type: jdbc, driver: postgresql), but is type '" + type
+                                    + "', driver '" + driver + "'"));
+                }
+            }
+        }
+
+        if (scalardb.containsKey(COORDINATOR_RETENTION_KEY)) {
+            String raw = getString(scalardb, COORDINATOR_RETENTION_KEY).trim();
+            if (!raw.isEmpty() && !raw.startsWith("${")) {
+                Integer slots = null;
+                try {
+                    slots = Integer.parseInt(raw);
+                } catch (NumberFormatException e) {
+                    errors.add(new ValidationError("error", "scalardb." + COORDINATOR_RETENTION_KEY,
+                            "Coordinator retention must be an integer (hours), but was '" + raw + "'"));
+                }
+                if (slots != null && (slots < MIN_COORDINATOR_RETENTION_SLOTS
+                        || slots > MAX_COORDINATOR_RETENTION_SLOTS)) {
+                    errors.add(new ValidationError("error", "scalardb." + COORDINATOR_RETENTION_KEY,
+                            "Coordinator retention must be between " + MIN_COORDINATOR_RETENTION_SLOTS
+                                    + " and " + MAX_COORDINATOR_RETENTION_SLOTS + " (hours), but was " + slots));
+                }
             }
         }
 

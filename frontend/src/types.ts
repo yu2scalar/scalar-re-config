@@ -148,6 +148,8 @@ export interface ScalarDbConfig {
   'transaction-manager'?: string;
   'isolation-level'?: string;
   'default-storage'?: string;
+  /** Coordinator retention in 1-hour slots (1-168); unset = ScalarDB default (24) */
+  'coordinator-retention-slots'?: number;
 }
 
 export interface UnifiedConfig {

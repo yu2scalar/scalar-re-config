@@ -94,6 +94,10 @@ public class GeneratorService {
         }
         lines.add("scalar.db.transaction_manager=" + txManager);
         lines.add("scalar.db.consensus_commit.isolation_level=" + isolationLevel);
+        String coordinatorRetention = scalardb == null ? "" : getString(scalardb, "coordinator-retention-slots").trim();
+        if (!coordinatorRetention.isEmpty()) {
+            lines.add("scalar.db.consensus_commit.coordinator.gc.retention_slots=" + coordinatorRetention);
+        }
 
         // Multi-storage storages list
         if (hasStorages) {

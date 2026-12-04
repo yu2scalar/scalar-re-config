@@ -41,7 +41,7 @@ global:
 scalardb:
   transaction-manager: consensus-commit
   isolation-level: READ_COMMITTED
-  default-storage: mysql
+  default-storage: postgres
 storages:
   mysql:
     type: jdbc

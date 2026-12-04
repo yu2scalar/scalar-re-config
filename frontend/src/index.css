@@ -202,6 +202,7 @@ body {
 }
 .form-input:focus, .form-select:focus { outline: none; border-color: var(--accent); }
 .form-input.error { border-color: var(--danger); }
+.form-hint { margin-top: 4px; font-size: 12px; color: var(--text-muted, #888); }
 .form-checkbox { display: flex; align-items: center; gap: 6px; padding: 6px 0; }
 .form-checkbox input { accent-color: var(--accent); }
 
