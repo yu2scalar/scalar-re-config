@@ -79,9 +79,10 @@ export interface GlobalConfig {
   // not bound by the current product (the offload feature was dropped; the others
   // were never read). re-tables (snake_case keys) carries the scalarre placement.
   're-tables'?: Record<string, ReTableConfig>;
-  // Completed-record TTL (seconds, 0 = disabled). Read by core as
-  // scalar-re.completed-ttl-seconds (ScalarReProperties).
-  'completed-ttl-seconds'?: number;
+  // re_completed retention in 1-hour slots (W5): 1-720, default 168 (7 days). The table is
+  // partitioned into retention + 3 slots when created; changing it needs the table created again.
+  // Read by core as scalar-re.completed-retention-slots (completed-ttl-seconds was removed).
+  'completed-retention-slots'?: number;
   subscription?: {
     'cache-refresh-interval-ms'?: number;
   };
@@ -148,6 +149,9 @@ export interface GlobalConfig {
     'coordinator-finish-batch-size'?: number;
     'coordinator-truncate-enabled'?: boolean;
     'coordinator-truncate-interval-ms'?: number;
+    /** re_completed GC (W5): truncate the oldest slot every interval, owner only */
+    'completed-truncate-enabled'?: boolean;
+    'completed-truncate-interval-ms'?: number;
   };
 }
 

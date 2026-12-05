@@ -54,8 +54,8 @@ export const defaultConfig: UnifiedConfig = {
       re_queue: { namespace: 'scalarre' },
       re_subscription: { namespace: 'scalarre' },
     },
-    // Completed-record TTL. Default 7 days (604800s). 0 = disabled.
-    'completed-ttl-seconds': 604800,
+    // re_completed retention in 1-hour slots. Default 7 days (168).
+    'completed-retention-slots': 168,
     subscription: {
       'cache-refresh-interval-ms': 60000,
     },
@@ -105,6 +105,8 @@ export const defaultConfig: UnifiedConfig = {
       'coordinator-finish-batch-size': 1000,
       'coordinator-truncate-enabled': true,
       'coordinator-truncate-interval-ms': 3600000,
+      'completed-truncate-enabled': true,
+      'completed-truncate-interval-ms': 3600000,
     },
   },
   storages: {},

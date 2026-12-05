@@ -67,6 +67,7 @@ public class ValidatorService {
         errors.addAll(validateConsistency(storages, namespaces, global));
         errors.addAll(validateApiKey(global));
         errors.addAll(validateCoordinatorMaintenance(global));
+        errors.addAll(validateCompletedRetention(global));
 
         // Level 3: Deprecation warnings
         List<ValidationError> warnings = new ArrayList<>(validateDeprecations(global));
@@ -87,6 +88,31 @@ public class ValidatorService {
         checkLongBound(errors, recovery, "coordinator-finish-interval-ms", 100, Long.MAX_VALUE);
         checkLongBound(errors, recovery, "coordinator-finish-batch-size", 1, 10_000);
         checkLongBound(errors, recovery, "coordinator-truncate-interval-ms", 60_000, Long.MAX_VALUE);
+        checkLongBound(errors, recovery, "completed-truncate-interval-ms", 60_000, Long.MAX_VALUE);
+        return errors;
+    }
+
+    /**
+     * {@code global.completed-retention-slots} (W5): the re_completed retention in 1-hour slots,
+     * 1 to 720 (scalar-re checks the same bounds at load, RE-CORE-1001).
+     */
+    private List<ValidationError> validateCompletedRetention(Map<String, Object> global) {
+        List<ValidationError> errors = new ArrayList<>();
+        if (global != null && global.containsKey("completed-retention-slots")) {
+            String raw = getString(global, "completed-retention-slots").trim();
+            if (!raw.isEmpty() && !raw.startsWith("${")) {
+                try {
+                    long v = Long.parseLong(raw);
+                    if (v < 1 || v > 720) {
+                        errors.add(new ValidationError("error", "global.completed-retention-slots",
+                                "re_completed retention must be between 1 and 720 (hours), but was " + v));
+                    }
+                } catch (NumberFormatException e) {
+                    errors.add(new ValidationError("error", "global.completed-retention-slots",
+                            "re_completed retention must be an integer (hours), but was '" + raw + "'"));
+                }
+            }
+        }
         return errors;
     }
 
@@ -377,6 +403,19 @@ public class ValidatorService {
                 } else if (!namespaceNames.contains(ns)) {
                     errors.add(new ValidationError("error", "global.re-tables." + tableName + ".namespace",
                             "Namespace '" + ns + "' is not defined in namespaces section"));
+                } else {
+                    // The RE tables' namespace (scalarre) must be on PostgreSQL through JDBC, like the
+                    // Coordinator: re_completed is partitioned by slot (W5, modified ScalarDB 3.20.2-re.x)
+                    String storageName = getString(getMap(namespaces, ns), "storage");
+                    Map<String, Object> st = getMap(storages, storageName);
+                    String type = getString(st, "type").trim();
+                    String driver = getString(st, "driver").trim();
+                    if (st != null && (!"jdbc".equalsIgnoreCase(type) || !"postgresql".equalsIgnoreCase(driver))) {
+                        errors.add(new ValidationError("error", "namespaces." + ns + ".storage",
+                                "Namespace '" + ns + "' holds the RE table " + tableName + " and must be on "
+                                        + "PostgreSQL (type: jdbc, driver: postgresql), but storage '" + storageName
+                                        + "' is type '" + type + "', driver '" + driver + "'"));
+                    }
                 }
             }
         }
@@ -453,6 +492,11 @@ public class ValidatorService {
             warnings.add(new ValidationError("warning", "global.drop-and-recreate-tables",
                     "Deprecated in v2.6: drop-and-recreate-tables is ignored at runtime. "
                             + "Use --recreate-schema via the init image instead"));
+        }
+        if (global.containsKey("completed-ttl-seconds")) {
+            warnings.add(new ValidationError("warning", "global.completed-ttl-seconds",
+                    "Removed: re_completed keeps completed-retention-slots hours (default 168) and its old slots "
+                            + "are truncated; completed-ttl-seconds is ignored at runtime and dropped on save"));
         }
         if (global.containsKey("native-polling")) {
             warnings.add(new ValidationError("warning", "global.native-polling",

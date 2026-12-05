@@ -9,7 +9,7 @@ global:
       namespace: scalarre
     re_subscription:
       namespace: scalarre
-  completed-ttl-seconds: 0
+  completed-retention-slots: 168
   subscription:
     cache-refresh-interval-ms: 60000
   auth:
@@ -74,7 +74,7 @@ storages:
       endpoint-override: ${SCALAR_RE_DB_DYNAMO_ENDPOINT:http://dynamodb:8000}
 namespaces:
   scalarre:
-    storage: mysql
+    storage: postgres   # RE tables (re_completed partitioned by slot) need PostgreSQL
     destination:
       worker-threads: 30
       queue-capacity: 100000

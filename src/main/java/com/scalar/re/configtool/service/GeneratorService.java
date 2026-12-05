@@ -328,6 +328,7 @@ public class GeneratorService {
     public void saveYaml(String path, Map<String, Object> config) throws IOException {
         Map<String, Object> ordered = orderTopLevel(config);
         dropLicense(ordered);
+        dropCompletedTtl(ordered);
         String out = new Yaml(dumperOptions()).dump(ordered);
         Files.writeString(Path.of(path), out, StandardCharsets.UTF_8);
     }
@@ -341,6 +342,18 @@ public class GeneratorService {
     static void dropLicense(Map<String, Object> ordered) {
         if (ordered.get("global") instanceof Map) {
             ((Map<String, Object>) ordered.get("global")).remove("license");
+        }
+    }
+
+    /**
+     * Drops {@code global.completed-ttl-seconds} from the output (W5): re_completed is cleared by
+     * truncating its old slots, so RE ignores the key (with a WARN). An old config that still has it
+     * loses it on save. Works on the ordered copy only.
+     */
+    @SuppressWarnings("unchecked")
+    static void dropCompletedTtl(Map<String, Object> ordered) {
+        if (ordered.get("global") instanceof Map) {
+            ((Map<String, Object>) ordered.get("global")).remove("completed-ttl-seconds");
         }
     }
 

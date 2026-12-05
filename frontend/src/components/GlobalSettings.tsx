@@ -353,14 +353,34 @@ export default function GlobalSettings({ config, onChange }: Props) {
         <div className="form-section">
           <div className="form-section-title">Completed</div>
           <div className="form-group">
-            <PropLabel label="Completed TTL (seconds)" prop="scalar-re.completed-ttl-seconds" />
+            <PropLabel label="Completed Retention (hours)" prop="scalar-re.completed-retention-slots" />
             <input
               type="number"
               className="form-input"
-              min={0}
-              value={g['completed-ttl-seconds'] ?? 604800}
-              onChange={(e) => updateGlobal({ 'completed-ttl-seconds': Number(e.target.value) })}
+              min={1}
+              max={720}
+              value={g['completed-retention-slots'] ?? 168}
+              onChange={(e) => updateGlobal({ 'completed-retention-slots': Number(e.target.value) })}
             />
+            <div className="form-hint">1-720 hours. re_completed is partitioned into this + 3 hourly slots when it is created; changing it needs the table created again (its rows are discarded)</div>
+          </div>
+          <div className="form-group">
+            <PropLabel label="Completed Truncate Interval (ms)" prop="scalar-re.recovery.completed-truncate-interval-ms" />
+            <input
+              type="number"
+              className="form-input"
+              min={60000}
+              value={g.recovery?.['completed-truncate-interval-ms'] ?? 3600000}
+              onChange={(e) => updateNested('recovery', { 'completed-truncate-interval-ms': Number(e.target.value) })}
+            />
+          </div>
+          <div className="form-checkbox">
+            <input
+              type="checkbox"
+              checked={g.recovery?.['completed-truncate-enabled'] !== false}
+              onChange={(e) => updateNested('recovery', { 'completed-truncate-enabled': e.target.checked })}
+            />
+            <label>Completed Truncate Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.completed-truncate-enabled</code></label>
           </div>
         </div>
 
