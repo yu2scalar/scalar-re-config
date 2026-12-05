@@ -99,6 +99,7 @@ export default function GlobalSettings({ config, onChange }: Props) {
 
       <div className="form-section">
         <div className="form-section-title">Management Tables</div>
+        <div className="form-hint" style={{ marginBottom: 8 }}>The namespace of these tables must be on a PostgreSQL storage (modified ScalarDB 3.20.2-re.3).</div>
         {['re_node_heartbeat', 're_completed', 're_queue', 're_subscription'].map((tableName) => {
           return (
             <div key={tableName} className="form-grid" style={{ marginBottom: 4 }}>
@@ -353,14 +354,34 @@ export default function GlobalSettings({ config, onChange }: Props) {
         <div className="form-section">
           <div className="form-section-title">Completed</div>
           <div className="form-group">
-            <PropLabel label="Completed TTL (seconds)" prop="scalar-re.completed-ttl-seconds" />
+            <PropLabel label="Completed Retention (hours)" prop="scalar-re.completed-retention-slots" />
             <input
               type="number"
               className="form-input"
-              min={0}
-              value={g['completed-ttl-seconds'] ?? 604800}
-              onChange={(e) => updateGlobal({ 'completed-ttl-seconds': Number(e.target.value) })}
+              min={1}
+              max={720}
+              value={g['completed-retention-slots'] ?? 168}
+              onChange={(e) => updateGlobal({ 'completed-retention-slots': Number(e.target.value) })}
             />
+            <div className="form-hint">1-720 hours. re_completed is partitioned into this + 3 hourly slots when it is created; changing it needs the table created again (its rows are discarded)</div>
+          </div>
+          <div className="form-group">
+            <PropLabel label="Completed Truncate Interval (ms)" prop="scalar-re.recovery.completed-truncate-interval-ms" />
+            <input
+              type="number"
+              className="form-input"
+              min={60000}
+              value={g.recovery?.['completed-truncate-interval-ms'] ?? 3600000}
+              onChange={(e) => updateNested('recovery', { 'completed-truncate-interval-ms': Number(e.target.value) })}
+            />
+          </div>
+          <div className="form-checkbox">
+            <input
+              type="checkbox"
+              checked={g.recovery?.['completed-truncate-enabled'] !== false}
+              onChange={(e) => updateNested('recovery', { 'completed-truncate-enabled': e.target.checked })}
+            />
+            <label>Completed Truncate Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.completed-truncate-enabled</code></label>
           </div>
         </div>
 
@@ -378,23 +399,13 @@ export default function GlobalSettings({ config, onChange }: Props) {
               />
             </div>
             <div className="form-group">
-              <PropLabel label="Inbox Recovery Interval (ms)" prop="scalar-re.recovery.inbox-recovery-interval-ms" />
+              <PropLabel label="Namespace Health Probe Interval (ms)" prop="scalar-re.recovery.inbox-recovery-interval-ms" />
               <input
                 type="number"
                 className="form-input"
                 min={1000}
                 value={g.recovery?.['inbox-recovery-interval-ms'] ?? 15000}
                 onChange={(e) => updateNested('recovery', { 'inbox-recovery-interval-ms': Number(e.target.value) })}
-              />
-            </div>
-            <div className="form-group">
-              <PropLabel label="Inbox Recovery Batch Size" prop="scalar-re.recovery.inbox-recovery-batch-size" />
-              <input
-                type="number"
-                className="form-input"
-                min={1}
-                value={g.recovery?.['inbox-recovery-batch-size'] ?? 100}
-                onChange={(e) => updateNested('recovery', { 'inbox-recovery-batch-size': Number(e.target.value) })}
               />
             </div>
             <div className="form-group">
@@ -425,7 +436,7 @@ export default function GlobalSettings({ config, onChange }: Props) {
                 checked={g.recovery?.['inbox-recovery-enabled'] !== false}
                 onChange={(e) => updateNested('recovery', { 'inbox-recovery-enabled': e.target.checked })}
               />
-              <label>Inbox Recovery Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.inbox-recovery-enabled</code></label>
+              <label>Namespace Health Probe Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.inbox-recovery-enabled</code></label>
             </div>
             <div className="form-checkbox">
               <input
@@ -434,6 +445,57 @@ export default function GlobalSettings({ config, onChange }: Props) {
                 onChange={(e) => updateNested('recovery', { 'relay-ack-timeout-enabled': e.target.checked })}
               />
               <label>Relay Ack Timeout Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.relay-ack-timeout-enabled</code></label>
+            </div>
+          </div>
+          <div className="form-grid" style={{ marginTop: 8 }}>
+            <div className="form-group">
+              <PropLabel label="Coordinator Finish Interval (ms)" prop="scalar-re.recovery.coordinator-finish-interval-ms" />
+              <input
+                type="number"
+                className="form-input"
+                min={100}
+                value={g.recovery?.['coordinator-finish-interval-ms'] ?? 1000}
+                onChange={(e) => updateNested('recovery', { 'coordinator-finish-interval-ms': Number(e.target.value) })}
+              />
+            </div>
+            <div className="form-group">
+              <PropLabel label="Coordinator Finish Batch Size" prop="scalar-re.recovery.coordinator-finish-batch-size" />
+              <input
+                type="number"
+                className="form-input"
+                min={1}
+                max={10000}
+                value={g.recovery?.['coordinator-finish-batch-size'] ?? 1000}
+                onChange={(e) => updateNested('recovery', { 'coordinator-finish-batch-size': Number(e.target.value) })}
+              />
+            </div>
+            <div className="form-group">
+              <PropLabel label="Coordinator Truncate Interval (ms)" prop="scalar-re.recovery.coordinator-truncate-interval-ms" />
+              <input
+                type="number"
+                className="form-input"
+                min={60000}
+                value={g.recovery?.['coordinator-truncate-interval-ms'] ?? 3600000}
+                onChange={(e) => updateNested('recovery', { 'coordinator-truncate-interval-ms': Number(e.target.value) })}
+              />
+            </div>
+          </div>
+          <div className="form-grid" style={{ marginTop: 8 }}>
+            <div className="form-checkbox">
+              <input
+                type="checkbox"
+                checked={g.recovery?.['coordinator-finish-enabled'] !== false}
+                onChange={(e) => updateNested('recovery', { 'coordinator-finish-enabled': e.target.checked })}
+              />
+              <label>Coordinator Finish Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.coordinator-finish-enabled</code></label>
+            </div>
+            <div className="form-checkbox">
+              <input
+                type="checkbox"
+                checked={g.recovery?.['coordinator-truncate-enabled'] !== false}
+                onChange={(e) => updateNested('recovery', { 'coordinator-truncate-enabled': e.target.checked })}
+              />
+              <label>Coordinator Truncate Enabled<code className="prop-name" title="Corresponding RE property">scalar-re.recovery.coordinator-truncate-enabled</code></label>
             </div>
           </div>
         </div>

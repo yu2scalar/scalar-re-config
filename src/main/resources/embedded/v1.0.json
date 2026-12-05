@@ -85,17 +85,20 @@
             "queue-capacity": { "type": "integer", "default": 100000, "minimum": 1 }
           }
         },
-        "completed-ttl-seconds": { "type": "integer", "default": 604800, "minimum": 0 },
+        "completed-retention-slots": { "type": "integer", "default": 168, "minimum": 1, "maximum": 720, "description": "re_completed retention in 1-hour slots; changing it needs the table created again" },
+        "completed-ttl-seconds": { "type": "integer", "minimum": 0, "deprecated": true, "description": "Removed in scalar-re 0.9.7: ignored with a warning (re_completed is cleared by truncating its old slots)" },
         "recovery": {
           "type": "object",
           "properties": {
             "prepared-age-threshold-ms": { "type": "integer", "default": 15000, "minimum": 0 },
             "inbox-recovery-enabled": { "type": "boolean", "default": true },
             "inbox-recovery-interval-ms": { "type": "integer", "default": 15000, "minimum": 1000 },
-            "inbox-recovery-batch-size": { "type": "integer", "default": 100, "minimum": 1 },
+            "inbox-recovery-batch-size": { "type": "integer", "minimum": 1, "deprecated": true, "description": "Retired in scalar-re 0.9.7: ignored with a warning (the inbox recovery scan was replaced by the Coordinator finish job)" },
             "relay-ack-timeout-enabled": { "type": "boolean", "default": true },
             "relay-ack-timeout-interval-ms": { "type": "integer", "default": 60000, "minimum": 1000 },
-            "relay-ack-timeout-batch-size": { "type": "integer", "default": 100, "minimum": 1 }
+            "relay-ack-timeout-batch-size": { "type": "integer", "default": 100, "minimum": 1 },
+            "completed-truncate-enabled": { "type": "boolean", "default": true },
+            "completed-truncate-interval-ms": { "type": "integer", "default": 3600000, "minimum": 60000 }
           }
         }
       }

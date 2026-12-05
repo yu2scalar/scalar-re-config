@@ -55,19 +55,30 @@ class GeneratorServiceDropLicenseTest {
         Map<String, Object> license = new LinkedHashMap<>(Map.of("max-nodes", 3, "expires-at", "2027-12-31"));
         Map<String, Object> global = new LinkedHashMap<>();
         global.put("license", license);
-        global.put("completed-ttl-seconds", 0);
+        global.put("completed-retention-slots", 168);
         Map<String, Object> config = configWithGlobal(global);
 
         String yaml = save(config);
 
-        assertThat(yaml).doesNotContain("license").doesNotContain("max-nodes").contains("completed-ttl-seconds: 0");
+        assertThat(yaml).doesNotContain("license").doesNotContain("max-nodes").contains("completed-retention-slots: 168");
         assertThat(global).containsKey("license");   // only the output copy is changed
     }
 
     @Test
     void licenseAbsent_otherGlobalKeysKept() throws Exception {
-        Map<String, Object> global = new LinkedHashMap<>(Map.of("completed-ttl-seconds", 0));
-        assertThat(save(configWithGlobal(global))).doesNotContain("license").contains("completed-ttl-seconds: 0");
+        Map<String, Object> global = new LinkedHashMap<>(Map.of("completed-retention-slots", 168));
+        assertThat(save(configWithGlobal(global))).doesNotContain("license").contains("completed-retention-slots: 168");
+    }
+
+    @Test
+    void completedTtlSeconds_droppedOnSave_inputUntouched_otherKeysKept() throws Exception {
+        // W5: re_completed is cleared by truncating its old slots; the ttl key is gone
+        Map<String, Object> global = new LinkedHashMap<>();
+        global.put("completed-ttl-seconds", 2592000);
+        global.put("completed-retention-slots", 168);
+        String yaml = save(configWithGlobal(global));
+        assertThat(yaml).doesNotContain("completed-ttl-seconds").contains("completed-retention-slots: 168");
+        assertThat(global).containsKey("completed-ttl-seconds");
     }
 
     @Test

@@ -66,11 +66,78 @@ public class ValidatorService {
         // Level 2: Consistency validation
         errors.addAll(validateConsistency(storages, namespaces, global));
         errors.addAll(validateApiKey(global));
+        errors.addAll(validateCoordinatorMaintenance(global));
+        errors.addAll(validateCompletedRetention(global));
 
         // Level 3: Deprecation warnings
         List<ValidationError> warnings = new ArrayList<>(validateDeprecations(global));
 
         return new Result(errors, warnings);
+    }
+
+    /**
+     * {@code global.recovery.coordinator-*}: the bounds scalar-re checks at boot (RE-CORE-1001).
+     * Placeholders ({@code ${...}}) are resolved at RE startup, so they are not judged here.
+     */
+    private List<ValidationError> validateCoordinatorMaintenance(Map<String, Object> global) {
+        List<ValidationError> errors = new ArrayList<>();
+        Map<String, Object> recovery = global == null ? null : getMap(global, "recovery");
+        if (recovery == null) {
+            return errors;
+        }
+        checkLongBound(errors, recovery, "coordinator-finish-interval-ms", 100, Long.MAX_VALUE);
+        checkLongBound(errors, recovery, "coordinator-finish-batch-size", 1, 10_000);
+        checkLongBound(errors, recovery, "coordinator-truncate-interval-ms", 60_000, Long.MAX_VALUE);
+        checkLongBound(errors, recovery, "completed-truncate-interval-ms", 60_000, Long.MAX_VALUE);
+        return errors;
+    }
+
+    /**
+     * {@code global.completed-retention-slots} (W5): the re_completed retention in 1-hour slots,
+     * 1 to 720 (scalar-re checks the same bounds at load, RE-CORE-1001).
+     */
+    private List<ValidationError> validateCompletedRetention(Map<String, Object> global) {
+        List<ValidationError> errors = new ArrayList<>();
+        if (global != null && global.containsKey("completed-retention-slots")) {
+            String raw = getString(global, "completed-retention-slots").trim();
+            if (!raw.isEmpty() && !raw.startsWith("${")) {
+                try {
+                    long v = Long.parseLong(raw);
+                    if (v < 1 || v > 720) {
+                        errors.add(new ValidationError("error", "global.completed-retention-slots",
+                                "re_completed retention must be between 1 and 720 (hours), but was " + v));
+                    }
+                } catch (NumberFormatException e) {
+                    errors.add(new ValidationError("error", "global.completed-retention-slots",
+                            "re_completed retention must be an integer (hours), but was '" + raw + "'"));
+                }
+            }
+        }
+        return errors;
+    }
+
+    private static void checkLongBound(List<ValidationError> errors, Map<String, Object> recovery,
+                                       String key, long min, long max) {
+        if (!recovery.containsKey(key)) {
+            return;
+        }
+        String raw = getString(recovery, key).trim();
+        if (raw.isEmpty() || raw.startsWith("${")) {
+            return;
+        }
+        String path = "global.recovery." + key;
+        long value;
+        try {
+            value = Long.parseLong(raw);
+        } catch (NumberFormatException e) {
+            errors.add(new ValidationError("error", path, "Must be an integer, but was '" + raw + "'"));
+            return;
+        }
+        if (value < min || value > max) {
+            errors.add(new ValidationError("error", path, max == Long.MAX_VALUE
+                    ? "Must be at least " + min + ", but was " + value
+                    : "Must be between " + min + " and " + max + ", but was " + value));
+        }
     }
 
     private List<ValidationError> validateStorageSyntax(Map<String, Object> storages) {
@@ -208,6 +275,11 @@ public class ValidatorService {
         return errors;
     }
 
+    /** Config key (under {@code scalardb:}) for the Coordinator retention, in 1-hour slots */
+    static final String COORDINATOR_RETENTION_KEY = "coordinator-retention-slots";
+    static final int MIN_COORDINATOR_RETENTION_SLOTS = 1;
+    static final int MAX_COORDINATOR_RETENTION_SLOTS = 168;
+
     private List<ValidationError> validateScalarDbSyntax(
             Map<String, Object> scalardb, Map<String, Object> storages) {
         List<ValidationError> errors = new ArrayList<>();
@@ -223,6 +295,37 @@ public class ValidatorService {
             if (!storages.containsKey(defaultStorage)) {
                 errors.add(new ValidationError("error", "scalardb.default-storage",
                         "Default storage '" + defaultStorage + "' is not defined in storages section"));
+            } else {
+                // The modified ScalarDB (3.20.2-re.x) keeps the Coordinator table, which RE places on
+                // the default storage, only on PostgreSQL through JDBC.
+                Map<String, Object> st = getMap(storages, defaultStorage);
+                String type = getString(st, "type").trim();
+                String driver = getString(st, "driver").trim();
+                if (!"jdbc".equalsIgnoreCase(type) || !"postgresql".equalsIgnoreCase(driver)) {
+                    errors.add(new ValidationError("error", "scalardb.default-storage",
+                            "Default storage '" + defaultStorage + "' holds the Coordinator table and must be "
+                                    + "PostgreSQL (type: jdbc, driver: postgresql), but is type '" + type
+                                    + "', driver '" + driver + "'"));
+                }
+            }
+        }
+
+        if (scalardb.containsKey(COORDINATOR_RETENTION_KEY)) {
+            String raw = getString(scalardb, COORDINATOR_RETENTION_KEY).trim();
+            if (!raw.isEmpty() && !raw.startsWith("${")) {
+                Integer slots = null;
+                try {
+                    slots = Integer.parseInt(raw);
+                } catch (NumberFormatException e) {
+                    errors.add(new ValidationError("error", "scalardb." + COORDINATOR_RETENTION_KEY,
+                            "Coordinator retention must be an integer (hours), but was '" + raw + "'"));
+                }
+                if (slots != null && (slots < MIN_COORDINATOR_RETENTION_SLOTS
+                        || slots > MAX_COORDINATOR_RETENTION_SLOTS)) {
+                    errors.add(new ValidationError("error", "scalardb." + COORDINATOR_RETENTION_KEY,
+                            "Coordinator retention must be between " + MIN_COORDINATOR_RETENTION_SLOTS
+                                    + " and " + MAX_COORDINATOR_RETENTION_SLOTS + " (hours), but was " + slots));
+                }
             }
         }
 
@@ -300,6 +403,19 @@ public class ValidatorService {
                 } else if (!namespaceNames.contains(ns)) {
                     errors.add(new ValidationError("error", "global.re-tables." + tableName + ".namespace",
                             "Namespace '" + ns + "' is not defined in namespaces section"));
+                } else {
+                    // The RE tables' namespace (scalarre) must be on PostgreSQL through JDBC, like the
+                    // Coordinator: re_completed is partitioned by slot (W5, modified ScalarDB 3.20.2-re.x)
+                    String storageName = getString(getMap(namespaces, ns), "storage");
+                    Map<String, Object> st = getMap(storages, storageName);
+                    String type = getString(st, "type").trim();
+                    String driver = getString(st, "driver").trim();
+                    if (st != null && (!"jdbc".equalsIgnoreCase(type) || !"postgresql".equalsIgnoreCase(driver))) {
+                        errors.add(new ValidationError("error", "namespaces." + ns + ".storage",
+                                "Namespace '" + ns + "' holds the RE table " + tableName + " and must be on "
+                                        + "PostgreSQL (type: jdbc, driver: postgresql), but storage '" + storageName
+                                        + "' is type '" + type + "', driver '" + driver + "'"));
+                    }
                 }
             }
         }
@@ -376,6 +492,11 @@ public class ValidatorService {
             warnings.add(new ValidationError("warning", "global.drop-and-recreate-tables",
                     "Deprecated in v2.6: drop-and-recreate-tables is ignored at runtime. "
                             + "Use --recreate-schema via the init image instead"));
+        }
+        if (global.containsKey("completed-ttl-seconds")) {
+            warnings.add(new ValidationError("warning", "global.completed-ttl-seconds",
+                    "Removed: re_completed keeps completed-retention-slots hours (default 168) and its old slots "
+                            + "are truncated; completed-ttl-seconds is ignored at runtime and dropped on save"));
         }
         if (global.containsKey("native-polling")) {
             warnings.add(new ValidationError("warning", "global.native-polling",

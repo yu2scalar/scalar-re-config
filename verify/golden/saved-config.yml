@@ -7,7 +7,7 @@ global:
         cluster-id: default
         heartbeat-expiry-ms: 60000
         heartbeat-interval-ms: 30000
-    completed-ttl-seconds: 0
+    completed-retention-slots: 168
     internal-queue:
         queue-capacity: 10000
         worker-threads: 10
@@ -39,7 +39,7 @@ global:
     subscription:
         cache-refresh-interval-ms: 60000
 scalardb:
-    default-storage: mysql
+    default-storage: postgres
     isolation-level: READ_COMMITTED
     transaction-manager: consensus-commit
 storages:
@@ -172,4 +172,4 @@ namespaces:
             outbox-batch-size: 100
             outbox-poll-delay-ms: 5000
             outbox-poll-interval-ms: 5000
-        storage: mysql
+        storage: postgres

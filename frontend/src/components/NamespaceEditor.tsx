@@ -38,6 +38,9 @@ export default function NamespaceEditor({ name, config, onChange, onDelete, onRe
   if (!ns) return <div>Namespace not found</div>;
 
   const storageNames = Object.keys(config.storages);
+  // The namespace that holds RE's own tables (re-tables, e.g. scalarre) must be on PostgreSQL
+  const holdsReTables = Object.values((config.global?.['re-tables'] ?? {}) as Record<string, { namespace?: string }>)
+    .some((t) => t?.namespace === name);
   const namespaceNames = Object.keys(config.namespaces).filter((n) => n !== name);
 
   function update(patch: Partial<NamespaceConfig>) {
@@ -221,6 +224,9 @@ export default function NamespaceEditor({ name, config, onChange, onDelete, onRe
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
+          {holdsReTables && (
+            <div className="form-hint">Holds RE's own tables (re_completed is partitioned by slot): must be a PostgreSQL storage (jdbc / postgresql). It may be the Coordinator's PostgreSQL or another one.</div>
+          )}
         </div>
         {dbOpsBlock}
       </div>

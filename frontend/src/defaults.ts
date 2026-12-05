@@ -54,8 +54,8 @@ export const defaultConfig: UnifiedConfig = {
       re_queue: { namespace: 'scalarre' },
       re_subscription: { namespace: 'scalarre' },
     },
-    // Completed-record TTL. Default 7 days (604800s). 0 = disabled.
-    'completed-ttl-seconds': 604800,
+    // re_completed retention in 1-hour slots. Default 7 days (168).
+    'completed-retention-slots': 168,
     subscription: {
       'cache-refresh-interval-ms': 60000,
     },
@@ -97,10 +97,16 @@ export const defaultConfig: UnifiedConfig = {
       'prepared-age-threshold-ms': 15000,
       'inbox-recovery-enabled': true,
       'inbox-recovery-interval-ms': 15000,
-      'inbox-recovery-batch-size': 100,
       'relay-ack-timeout-enabled': true,
       'relay-ack-timeout-interval-ms': 60000,
       'relay-ack-timeout-batch-size': 100,
+      'coordinator-finish-enabled': true,
+      'coordinator-finish-interval-ms': 1000,
+      'coordinator-finish-batch-size': 1000,
+      'coordinator-truncate-enabled': true,
+      'coordinator-truncate-interval-ms': 3600000,
+      'completed-truncate-enabled': true,
+      'completed-truncate-interval-ms': 3600000,
     },
   },
   storages: {},
