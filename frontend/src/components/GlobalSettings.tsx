@@ -99,6 +99,7 @@ export default function GlobalSettings({ config, onChange }: Props) {
 
       <div className="form-section">
         <div className="form-section-title">Management Tables</div>
+        <div className="form-hint" style={{ marginBottom: 8 }}>The namespace of these tables must be on a PostgreSQL storage (modified ScalarDB 3.20.2-re.3).</div>
         {['re_node_heartbeat', 're_completed', 're_queue', 're_subscription'].map((tableName) => {
           return (
             <div key={tableName} className="form-grid" style={{ marginBottom: 4 }}>

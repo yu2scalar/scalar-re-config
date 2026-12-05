@@ -71,7 +71,7 @@ export default function ScalarDbSettings({ config, onChange }: Props) {
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
-            <div className="form-hint">Holds the Coordinator table: must be a PostgreSQL storage (jdbc / postgresql).</div>
+            <div className="form-hint">Holds the Coordinator table: must be a PostgreSQL storage (jdbc / postgresql). A PostgreSQL used only for the Coordinator is recommended: if it stops, every transaction of RE and of the producers stops. Producers and other apps that share the Coordinator must use the same modified ScalarDB 3.20.2-re.3.</div>
           </div>
           <div className="form-group">
             <label className="form-label">Coordinator Retention (hours)</label>
